@@ -1,0 +1,349 @@
+/* ============================================================================
+   CLIENT FOLLOW-UPS (clients.html): only what crm.css does not already give.
+   Loaded after main.css and crm.css, on clients.html only, so the --crm-*
+   token changes below never reach the venue page.
+
+   Contrast: every text colour here clears 7:1 against its own background, and
+   no status is told by hue alone: each one has words and an icon, and the
+   badges differ in light versus dark (the owner is a little colourblind).
+   ============================================================================ */
+
+:root {
+  --crm-text-muted: #474c47;   /* 9.0:1 on white, 8.2:1 on the #f4f4f4 page */
+  --crm-text-faint: #4f544f;   /* 8.2:1 on white, 7.4:1 on the page */
+  --cl-ink-dark: #00301b;
+}
+
+/* ── the page's own small header (the shared one calls a version worker) ── */
+.cl-header {
+  gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-md);
+}
+
+.cl-logo-img {
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+
+.cl-header-title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-heading);
+  font-size: 1.4rem;
+  letter-spacing: 0.5px;
+  color: var(--pe-green-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cl-header-link, .cl-footer a {
+  color: var(--pe-green-ink);
+  font-weight: 700;
+}
+
+.cl-header-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 44px;
+  padding: 0 var(--space-sm);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.cl-header-link:hover, .cl-footer a:hover { text-decoration: underline; }
+
+/* ── darker greens behind light text, so white and gold clear 7:1 ── */
+.cl-hero, .cl-body .crm-sheet-head { background: var(--pe-green-dark); }
+
+.cl-fab { background: var(--pe-green-dark); }
+.cl-fab:hover { background: var(--cl-ink-dark); }
+
+/* main.css lightens .btn-primary on hover (white on it is 4.5:1); here it darkens. */
+.cl-body .crm-toast--success, .cl-body .btn-primary:hover { background-color: var(--pe-green-dark); }
+
+.cl-body .crm-field, .cl-body .crm-check, .cl-body .crm-detail-heading,
+.cl-body .crm-detail-link, .cl-body .crm-sheet-body h3 {
+  color: var(--pe-green-ink);
+}
+
+.cl-body .crm-chip input[type="radio"]:checked + span {
+  background: var(--pe-green-dark);
+  border-color: var(--pe-green-dark);
+  color: var(--pe-white);
+}
+
+.cl-body ::placeholder {
+  color: var(--crm-text-muted);
+  opacity: 1;
+}
+
+/* A shorter hero than the venue page's, so the list starts higher on a phone. */
+.cl-hero { padding: var(--space-md) 0; }
+.cl-hero h1 { font-size: 2rem; }
+.cl-hero .crm-tagline { margin-bottom: var(--space-sm); }
+
+.cl-hero-note {
+  margin-top: var(--space-sm);
+  font-size: 0.85rem;
+  color: var(--pe-white);
+}
+
+/* ── Drive status pill: the words change with the state; light vs dark too ── */
+.cl-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--crm-radius-pill);
+  font-size: 0.85rem;
+  font-weight: 700;
+  border: 2px solid var(--pe-white);
+}
+
+.cl-status--local { background: var(--cl-ink-dark); color: var(--pe-white); }
+.cl-status--pending { background: var(--crm-gold-text); color: #000; }
+.cl-status--synced { background: var(--pe-white); color: var(--pe-green-dark); }
+.cl-status--error { background: var(--pe-white); color: var(--pe-red); }
+
+/* ── filters ── */
+.cl-filter-box { margin-bottom: 0.75rem; }
+.cl-filter-box > summary {
+  display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0.4rem 0.9rem;
+  border: 2px solid var(--pe-green-dark); border-radius: 999px; background: #fff;
+  color: var(--pe-green-dark); font-weight: 700; cursor: pointer; list-style: none;
+}
+.cl-filter-box > summary::-webkit-details-marker { display: none; }
+.cl-filter-box[open] > summary { margin-bottom: 0.75rem; background: var(--pe-green-dark); color: #fff; }
+
+.cl-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.cl-filter-show, .cl-outcomes {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.cl-filter-show .crm-chips { margin-bottom: 0; }
+
+.cl-notseen {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-weight: 700;
+  color: var(--crm-text);
+}
+
+.cl-notseen select, .cl-mapping select {
+  min-height: 44px;
+  padding: var(--space-sm);
+  font-size: 16px;
+  font-family: var(--font-body);
+  color: var(--crm-text);
+  background: var(--crm-card-bg);
+  border: 1px solid var(--crm-border-strong);
+  border-radius: var(--crm-radius-sm);
+}
+
+.cl-sort-note {
+  margin: 0 0 var(--space-sm);
+  font-size: 0.85rem;
+  color: var(--crm-text-muted);
+}
+
+/* ── the list: a row is an open button plus a Call link ── */
+.cl-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cl-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding-right: var(--space-sm);
+  background: var(--crm-card-bg);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius);
+  box-shadow: var(--crm-shadow);
+}
+
+.cl-row:hover, .cl-row:focus-within { border-color: var(--pe-green-ink); }
+
+.cl-row-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-md);
+  background: none;
+  border: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.cl-row-name {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--crm-text);
+  overflow-wrap: anywhere;
+}
+
+.cl-row-line {
+  font-size: 0.85rem;
+  color: var(--crm-text-muted);
+}
+
+.cl-call {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 44px;
+  padding: 0 var(--space-md);
+  flex-shrink: 0;
+}
+
+.cl-call[hidden] { display: none; }
+
+/* Status badges: words + icon; light-on-dark or dark-on-light, never hue alone. */
+.cl-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+}
+
+.cl-tags[hidden] { display: none; }
+
+.cl-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border: 2px solid #000;
+  border-radius: var(--crm-radius-pill);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.cl-tag--due { background: var(--pe-gold); color: #000; }
+.cl-tag--booked { background: var(--pe-green-dark); border-color: var(--pe-green-dark); color: var(--pe-white); }
+.cl-tag--dnc { background: var(--pe-white); border-color: var(--pe-red); color: var(--pe-red); }
+
+/* ── detail sheet ── */
+.cl-detail-seen {
+  margin-bottom: var(--space-sm);
+  color: var(--crm-text);
+}
+
+.cl-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin: var(--space-md) 0;
+}
+
+.cl-detail-actions .btn { min-height: 44px; }
+
+.cl-detail-notes { white-space: pre-wrap; }
+
+.cl-attempts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cl-attempt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.cl-attempt:last-child { border-bottom: none; }
+.cl-attempt-head { font-weight: 700; color: var(--crm-text); }
+.cl-attempt-line { font-size: 0.85rem; color: var(--crm-text-muted); }
+.cl-attempt-note { white-space: pre-wrap; color: var(--crm-text); }
+
+.cl-attempt-line[hidden], .cl-attempt-note[hidden] { display: none; }
+
+/* ── forms ── */
+.cl-date-row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-sm);
+}
+
+.cl-date-row input { flex: 1; min-width: 0; }
+.cl-date-row .btn { margin-top: var(--space-xs); min-height: 44px; }
+
+.cl-notes-hint { margin-top: calc(-1 * var(--space-sm)); }
+
+.cl-outcomes legend, .cl-call-name {
+  font-weight: 700;
+  color: var(--crm-text);
+  margin-bottom: var(--space-sm);
+}
+
+.cl-call-name { font-size: 1.1rem; }
+
+/* ── spreadsheet import ── */
+.cl-csv-summary { font-weight: 700; margin-bottom: var(--space-sm); }
+
+.cl-mapping {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0 var(--space-md);
+}
+
+.cl-preview {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cl-preview-row {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid var(--crm-border);
+  overflow-wrap: anywhere;
+}
+
+.cl-preview-name { font-weight: 700; }
+.cl-preview-line { font-size: 0.85rem; color: var(--crm-text-muted); }
+
+/* ── footer ── */
+.cl-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-md);
+  padding: var(--space-lg) var(--space-md) 120px;
+  background: var(--pe-white);
+  border-top: 4px solid var(--pe-gold);
+}
+
+@media (min-width: 600px) {
+  .cl-mapping { grid-template-columns: 1fr 1fr; }
+  .cl-filters { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .cl-logo-img { width: 56px; height: 56px; }
+}

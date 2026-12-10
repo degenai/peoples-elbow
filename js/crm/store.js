@@ -210,6 +210,7 @@ export function createStore({ storage } = {}) {
 
   // ── bulk ingress ────────────────────────────────────────────
   function importData(obj) {
+    if (isClientsEnvelope(obj)) return { ok: false, error: WRONG_FILE };
     if (!obj || !Array.isArray(obj.leads)) return { ok: false, error: 'Not a CRM export (missing leads array).' };
     ensureReal();
     const { data } = normalizeLeadsData(obj);
@@ -236,6 +237,7 @@ export function createStore({ storage } = {}) {
   // deleted on one device can reappear from another device's older copy. Far
   // safer than the v1 behavior of wiping a whole side; documented for v3.)
   function mergeRemote(envelope) {
+    if (isClientsEnvelope(envelope)) return { ok: false, error: WRONG_FILE };
     ensureReal();
     const { data: remote } = normalizeLeadsData(envelope || emptyEnvelope());
     const byId = new Map(state.leads.map((l) => [l.id, l]));
@@ -264,6 +266,14 @@ export function createStore({ storage } = {}) {
     addVisit, updateVisit, deleteVisit,
     logActivity, importData, exportData, replaceAll, mergeRemote, clearDemo,
   };
+}
+
+// Wrong-file guard: the clients list (clients.html) is a separate tool with its
+// own file. Its envelope says kind 'clients' and carries a clients array; the
+// venue store refuses it outright and changes nothing, so the two never mix.
+const WRONG_FILE = 'That is a clients file, not a venue file. Nothing was changed.';
+function isClientsEnvelope(obj) {
+  return !!obj && typeof obj === 'object' && (obj.kind === 'clients' || Array.isArray(obj.clients));
 }
 
 // Union visit arrays by id; if an id appears on both sides, the later-dated wins.

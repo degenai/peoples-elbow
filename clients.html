@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <!--
+      Content-Security-Policy, tighter than crm.html's on purpose. This page holds
+      client names and phone numbers, so: scripts only from this site and Google
+      sign-in; connections only to Google (sign-in + Drive), no map service, no
+      changelog worker; images only from this site; no form ever posts anywhere.
+      That is also why this page skips the shared header/footer scripts (the
+      shared header calls a version worker): it has a small header of its own.
+    -->
+    <meta http-equiv="Content-Security-Policy" content="
+      default-src 'self';
+      script-src 'self' https://accounts.google.com https://apis.google.com https://www.gstatic.com;
+      connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com https://www.gstatic.com;
+      frame-src https://accounts.google.com;
+      img-src 'self' data:;
+      style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com;
+      font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com;
+      manifest-src 'self';
+      worker-src 'self';
+      base-uri 'self';
+      object-src 'none';
+      form-action 'none';
+    ">
+
+    <title>Client Follow-Ups | The People's Elbow</title>
+    <meta name="description" content="A private follow-up list for massage clients you have not seen in a while. Saved in your browser; backed up only to your own Google Drive.">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#004225">
+    <link rel="shortcut icon" href="images/favicon-32.png" type="image/png">
+    <link rel="apple-touch-icon" href="images/logo.png">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Open+Sans:wght@400;700&display=swap">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/crm.css">
+    <link rel="stylesheet" href="css/clients.css">
+
+    <!-- Google Identity Services (token client for the optional Drive backup). -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body class="cl-body">
+<!--
+  CLIENT FOLLOW-UPS: DOM CONTRACT
+  A sandboxed sibling of the Lead-o-Tron (crm.html). It shares the look and the
+  Google sign-in, nothing else: its own modules (js/clients/), its own storage
+  keys (leadOTronClients_*), its own Drive file (peoples-elbow-clients.json).
+
+    app.js       entry: store + auth + sync; wires every control below.
+    store.js     the only owner of client data (no DOM).
+    render.js    fills the templates below with textContent only.
+    csv.js       reads a spreadsheet export in the browser (no DOM, no network).
+    dates.js     local calendar dates (no DOM).
+    demo-data.js fictional characters for a first-time visitor.
+-->
+    <header class="cl-header">
+        <a href="index.html" class="logo-link cl-logo"><img src="images/logo.png" alt="The People's Elbow home" class="cl-logo-img" width="512" height="512"></a>
+        <span class="cl-header-title">Client Follow-Ups</span>
+        <a href="crm.html" class="cl-header-link"><i class="fas fa-store" aria-hidden="true"></i> Venues</a>
+    </header>
+
+    <main class="crm-page cl-page">
+        <section class="crm-hero cl-hero">
+            <div class="container">
+                <h1>Client Follow-Ups</h1>
+                <p class="crm-tagline">Clients you have not seen in a while. Call, then log how it went.</p>
+                <div class="crm-drive-bar">
+                    <span id="drive-status" class="cl-status cl-status--local" title="How your list is backed up">Saved on this phone</span>
+                    <button id="sign-in-btn" class="btn btn-secondary btn-sm" type="button">
+                        <i class="fab fa-google" aria-hidden="true"></i> Sign in to back up
+                    </button>
+                    <button id="sign-out-btn" class="btn btn-secondary btn-sm hidden" type="button">Sign out</button>
+                </div>
+                <p class="cl-hero-note">Saved in this browser. The backup goes only to your own Google Drive, in its own file, apart from the venue list.</p>
+            </div>
+        </section>
+
+        <div id="demo-banner" class="crm-demo-banner hidden" role="status">
+            <p><strong>Example data.</strong> These ten clients are fictional characters. Your first add, import or sign-in clears them, and they are never saved or uploaded.</p>
+            <div class="crm-demo-actions">
+                <button id="demo-clear-btn" class="btn btn-secondary btn-sm" type="button">Start empty</button>
+                <button id="demo-csv-btn" class="btn btn-secondary btn-sm" type="button">Import a spreadsheet</button>
+            </div>
+        </div>
+
+        <section id="list-view" class="crm-view" aria-label="Clients">
+            <div class="crm-toolbar">
+                <label class="crm-search" for="search-input">
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <input id="search-input" type="search" placeholder="Search names, phones, emails, notes"
+                           enterkeyhint="search" autocomplete="off" aria-label="Search clients">
+                </label>
+                <div class="crm-toolbar-controls">
+                    <label class="crm-sort" for="sort-select">
+                        <span class="crm-visually-hidden">Sort by</span>
+                        <select id="sort-select">
+                            <option value="longest">Longest since seen</option>
+                            <option value="recent">Most recently seen</option>
+                            <option value="name">Name (A to Z)</option>
+                        </select>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Closed by default so the first client shows without scrolling on a phone;
+                 the summary line says in words which filters are on. -->
+            <details class="cl-filter-box">
+            <summary><i class="fas fa-filter" aria-hidden="true"></i> <span id="filter-summary">Filters: showing everyone</span></summary>
+            <div class="cl-filters">
+                <fieldset class="cl-filter-show">
+                    <legend class="crm-visually-hidden">Show</legend>
+                    <span class="crm-chips">
+                        <label class="crm-chip"><input type="radio" name="filter-show" value="all" checked><span>All</span></label>
+                        <label class="crm-chip"><input type="radio" name="filter-show" value="not-reached"><span>Not reached yet</span></label>
+                        <label class="crm-chip"><input type="radio" name="filter-show" value="due"><span><i class="fas fa-bell" aria-hidden="true"></i> Follow-up due</span></label>
+                        <label class="crm-chip"><input type="radio" name="filter-show" value="booked"><span><i class="fas fa-calendar-check" aria-hidden="true"></i> Booked</span></label>
+                        <label class="crm-chip"><input type="radio" name="filter-show" value="dnc"><span><i class="fas fa-ban" aria-hidden="true"></i> Do not contact</span></label>
+                    </span>
+                </fieldset>
+                <label class="cl-notseen" for="filter-notseen">Not seen in
+                    <select id="filter-notseen">
+                        <option value="0">any time</option>
+                        <option value="3">3+ months</option>
+                        <option value="6">6+ months</option>
+                        <option value="12">12+ months</option>
+                    </select>
+                </label>
+            </div>
+            </details>
+
+            <div class="crm-list-head">
+                <span id="client-count" class="crm-list-count">0 clients</span>
+                <div class="crm-list-actions">
+                    <button id="csv-btn" class="btn btn-secondary btn-sm" type="button"><i class="fas fa-file-csv" aria-hidden="true"></i> Import spreadsheet</button>
+                    <button id="activity-btn" class="btn btn-secondary btn-sm" type="button" title="Activity log" aria-label="Activity log"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i></button>
+                    <button id="export-btn" class="btn btn-secondary btn-sm" type="button" title="Download a backup (JSON)" aria-label="Export JSON"><i class="fas fa-download" aria-hidden="true"></i></button>
+                    <button id="import-btn" class="btn btn-secondary btn-sm" type="button" title="Merge in a backup (JSON)" aria-label="Import JSON"><i class="fas fa-upload" aria-hidden="true"></i></button>
+                    <input id="import-file" type="file" accept="application/json,.json" hidden>
+                    <input id="csv-file" type="file" accept=".csv,text/csv" hidden>
+                </div>
+            </div>
+            <p id="sort-note" class="cl-sort-note">Longest since seen first. Clients with no visit on record go last.</p>
+
+            <ul id="client-list" class="cl-list" aria-label="Client list"></ul>
+
+            <div id="empty-state" class="crm-empty hidden">
+                <p id="empty-text">No clients yet.</p>
+                <button class="btn btn-primary" type="button" data-action="new-client">+ Add a client</button>
+            </div>
+        </section>
+
+        <button id="new-client-fab" class="crm-fab cl-fab" type="button" title="Add a client" aria-label="Add a client">
+            <i class="fas fa-plus" aria-hidden="true"></i>
+            <span class="crm-fab-label">New client</span>
+        </button>
+    </main>
+
+    <footer class="cl-footer">
+        <a href="crm.html">Venues</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="index.html">The People's Elbow</a>
+    </footer>
+
+    <!-- ════ Sheets ════ -->
+
+    <!-- Client detail -->
+    <div id="client-sheet" class="crm-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="client-sheet-title">
+        <div class="crm-sheet-panel">
+            <header class="crm-sheet-head">
+                <h2 id="client-sheet-title">Client</h2>
+                <button class="crm-sheet-close" type="button" data-close aria-label="Close">&times;</button>
+            </header>
+            <div class="crm-sheet-body">
+                <p id="detail-seen" class="cl-detail-seen"></p>
+                <p id="detail-tags" class="cl-tags"></p>
+                <div class="cl-detail-actions">
+                    <a id="detail-call" class="btn btn-primary cl-call"><i class="fas fa-phone" aria-hidden="true"></i> Call</a>
+                    <button type="button" class="btn btn-secondary" data-action="log-call">Log a call</button>
+                    <button type="button" class="btn btn-secondary" data-action="seen-today">Seen today</button>
+                </div>
+                <div class="crm-detail-section">
+                    <h3 class="crm-detail-heading">Details</h3>
+                    <div class="crm-detail-field"><span class="crm-detail-label">Phone</span><span id="detail-phone" class="crm-detail-value"></span></div>
+                    <div class="crm-detail-field"><span class="crm-detail-label">Email</span><span id="detail-email" class="crm-detail-value"></span></div>
+                    <div class="crm-detail-field"><span class="crm-detail-label">Where</span><span id="detail-where" class="crm-detail-value"></span></div>
+                    <div class="crm-detail-field"><span class="crm-detail-label">Notes</span><span id="detail-notes" class="crm-detail-value cl-detail-notes"></span></div>
+                </div>
+                <div class="crm-detail-section">
+                    <h3 id="detail-attempts-heading" class="crm-detail-heading">Calls</h3>
+                    <ol id="detail-attempts" class="cl-attempts"></ol>
+                    <p id="detail-no-attempts" class="crm-detail-empty">No calls logged yet.</p>
+                </div>
+                <div class="crm-sheet-actions">
+                    <button type="button" class="btn btn-secondary" data-action="edit-client">Edit</button>
+                    <button type="button" class="btn btn-danger" data-action="delete-client">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add / edit client -->
+    <div id="form-sheet" class="crm-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="form-title">
+        <div class="crm-sheet-panel">
+            <header class="crm-sheet-head">
+                <h2 id="form-title">New client</h2>
+                <button class="crm-sheet-close" type="button" data-close aria-label="Close">&times;</button>
+            </header>
+            <form id="client-form" class="crm-sheet-body" novalidate>
+                <input type="hidden" id="form-client-id">
+                <label class="crm-field" for="field-name">Name <span class="crm-req">*</span>
+                    <input id="field-name" type="text" required autocomplete="off" autocapitalize="words" enterkeyhint="next">
+                </label>
+                <label class="crm-field" for="field-phone">Phone
+                    <input id="field-phone" type="tel" autocomplete="off" inputmode="tel" enterkeyhint="next">
+                </label>
+                <label class="crm-field" for="field-email">Email
+                    <input id="field-email" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="next">
+                </label>
+                <div class="crm-field">
+                    <label for="field-lastseen">Last seen</label>
+                    <span class="cl-date-row">
+                        <input id="field-lastseen" type="date">
+                        <button id="field-lastseen-today" class="btn btn-secondary btn-sm" type="button">Today</button>
+                    </span>
+                </div>
+                <label class="crm-field" for="field-where">Where
+                    <input id="field-where" type="text" list="where-options" autocapitalize="sentences" placeholder="Where you saw them">
+                </label>
+                <label class="crm-field" for="field-notes">Notes
+                    <textarea id="field-notes" rows="3" autocapitalize="sentences" aria-describedby="notes-hint"></textarea>
+                </label>
+                <p id="notes-hint" class="crm-help cl-notes-hint">No health details here. Those stay in your intake records.</p>
+                <label class="crm-check" for="field-dnc"><input id="field-dnc" type="checkbox"> Do not contact</label>
+                <div class="crm-sheet-actions">
+                    <button type="button" class="btn btn-secondary" data-close>Cancel</button>
+                    <button id="form-save-btn" type="submit" class="btn btn-primary">Save client</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Log a call -->
+    <div id="call-sheet" class="crm-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="call-title">
+        <div class="crm-sheet-panel">
+            <header class="crm-sheet-head">
+                <h2 id="call-title">Log a call</h2>
+                <button class="crm-sheet-close" type="button" data-close aria-label="Close">&times;</button>
+            </header>
+            <form id="call-form" class="crm-sheet-body" novalidate>
+                <input type="hidden" id="call-client-id">
+                <p id="call-client-name" class="cl-call-name"></p>
+                <fieldset class="cl-outcomes">
+                    <legend>How did it go?</legend>
+                    <span class="crm-chips">
+                        <label class="crm-chip"><input type="radio" name="call-outcome" value="no-answer"><span>No answer</span></label>
+                        <label class="crm-chip"><input type="radio" name="call-outcome" value="voicemail"><span>Left voicemail</span></label>
+                        <label class="crm-chip"><input type="radio" name="call-outcome" value="emailed"><span>Emailed</span></label>
+                        <label class="crm-chip"><input type="radio" name="call-outcome" value="booked"><span>Booked</span></label>
+                        <label class="crm-chip"><input type="radio" name="call-outcome" value="call-back"><span>Call back later</span></label>
+                        <label class="crm-chip"><input type="radio" name="call-outcome" value="not-now"><span>Not now</span></label>
+                        <label class="crm-chip"><input type="radio" name="call-outcome" value="wrong-number"><span>Wrong number</span></label>
+                    </span>
+                </fieldset>
+                <label class="crm-field" for="call-note">Note (optional)
+                    <textarea id="call-note" rows="2" autocapitalize="sentences"></textarea>
+                </label>
+                <label class="crm-field" for="call-followup">Follow up on (optional)
+                    <input id="call-followup" type="date">
+                </label>
+                <div class="crm-sheet-actions">
+                    <button type="button" class="btn btn-secondary" data-close>Cancel</button>
+                    <button id="call-save-btn" type="submit" class="btn btn-primary">Save call</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Import a spreadsheet: column mapping + preview -->
+    <div id="csv-sheet" class="crm-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="csv-title">
+        <div class="crm-sheet-panel">
+            <header class="crm-sheet-head">
+                <h2 id="csv-title">Import a spreadsheet</h2>
+                <button class="crm-sheet-close" type="button" data-close aria-label="Close">&times;</button>
+            </header>
+            <div class="crm-sheet-body">
+                <p id="csv-summary" class="cl-csv-summary"></p>
+                <p class="crm-help">Only the name, phone, email and last visit are read. Every other column is ignored and never saved. Clients already on the list are matched by phone, then email, then name: empty fields are filled, a newer last visit is kept, nothing is deleted or overwritten.</p>
+                <div class="cl-mapping">
+                    <label class="crm-field" for="map-name">Name (one column)<select id="map-name" data-map="name"></select></label>
+                    <label class="crm-field" for="map-first">First name<select id="map-first" data-map="first"></select></label>
+                    <label class="crm-field" for="map-last">Last name<select id="map-last" data-map="last"></select></label>
+                    <label class="crm-field" for="map-phone">Phone<select id="map-phone" data-map="phone"></select></label>
+                    <label class="crm-field" for="map-email">Email<select id="map-email" data-map="email"></select></label>
+                    <label class="crm-field" for="map-lastSeen">Last visit<select id="map-lastSeen" data-map="lastSeen"></select></label>
+                </div>
+                <h3>First rows, as they will be read</h3>
+                <ol id="csv-preview" class="cl-preview"></ol>
+                <div class="crm-sheet-actions">
+                    <button type="button" class="btn btn-secondary" data-close>Cancel</button>
+                    <button id="csv-confirm-btn" type="button" class="btn btn-primary">Import</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Activity log -->
+    <div id="activity-sheet" class="crm-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="activity-title">
+        <div class="crm-sheet-panel">
+            <header class="crm-sheet-head">
+                <h2 id="activity-title">Activity</h2>
+                <button class="crm-sheet-close" type="button" data-close aria-label="Close">&times;</button>
+            </header>
+            <ul id="activity-list" class="crm-activity-list crm-sheet-body"></ul>
+        </div>
+    </div>
+
+    <!-- Confirm (deletes): an in-page sheet, never confirm()/alert() -->
+    <div id="confirm-sheet" class="crm-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-message">
+        <div class="crm-sheet-panel crm-sheet-panel--small">
+            <div class="crm-sheet-body">
+                <p id="confirm-message">Are you sure?</p>
+                <div class="crm-sheet-actions">
+                    <button id="confirm-cancel" type="button" class="btn btn-secondary" data-close>Cancel</button>
+                    <button id="confirm-ok" type="button" class="btn btn-danger">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ════ Templates: cloned by render.js, filled with textContent only ════ -->
+    <template id="client-row-template">
+        <li class="cl-row">
+            <button class="cl-row-open" type="button">
+                <span class="cl-row-name" data-field="name"></span>
+                <span class="cl-row-line" data-field="seen"></span>
+                <span class="cl-row-line" data-field="last"></span>
+                <span class="cl-tags" data-field="tags"></span>
+            </button>
+            <a class="btn btn-primary cl-call" data-field="call"><i class="fas fa-phone" aria-hidden="true"></i> Call</a>
+        </li>
+    </template>
+
+    <template id="tag-template">
+        <span class="cl-tag"><i aria-hidden="true"></i> <span data-field="text"></span></span>
+    </template>
+
+    <template id="attempt-template">
+        <li class="cl-attempt">
+            <span class="cl-attempt-head" data-field="head"></span>
+            <span class="cl-attempt-line" data-field="followup"></span>
+            <span class="cl-attempt-note" data-field="note"></span>
+        </li>
+    </template>
+
+    <template id="preview-template">
+        <li class="cl-preview-row">
+            <span class="cl-preview-name" data-field="name"></span>
+            <span class="cl-preview-line" data-field="phone"></span>
+            <span class="cl-preview-line" data-field="email"></span>
+            <span class="cl-preview-line" data-field="date"></span>
+        </li>
+    </template>
+
+    <template id="activity-template">
+        <li class="crm-activity-item">
+            <span class="crm-activity-time" data-field="time"></span>
+            <span class="crm-activity-msg" data-field="message"></span>
+        </li>
+    </template>
+
+    <datalist id="where-options"></datalist>
+
+    <script type="module" src="js/clients/app.js"></script>
+</body>
+</html>

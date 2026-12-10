@@ -232,3 +232,69 @@ test('init corrupt JSON recovery', () => {
   store.init();
   assert.strictEqual(storage.getItem('leadOTron_crmData_recovery'), '{invalid json');
 });
+
+// ── Wrong-file guard: a clients-list envelope never enters the venue store ──
+// The clients list (clients.html) is a separate, sandboxed tool. Its files say
+// kind 'clients' and carry a clients array; the venue store refuses both shapes
+// on import and on a Drive merge, and changes nothing (not even the demo flag).
+const CLIENTS_SHAPES = [
+  { kind: 'clients', schemaVersion: 1, clients: [{ id: 'c1', name: 'Test Person' }], activityLog: [] },
+  { kind: 'clients', schemaVersion: 1, leads: [{ id: 'x', name: 'Test Person' }], activityLog: [] },
+  { schemaVersion: 2, leads: [], clients: [{ id: 'c1', name: 'Test Person' }], activityLog: [] },
+];
+
+test('importData refuses a clients envelope and changes nothing', () => {
+  for (const shape of CLIENTS_SHAPES) {
+    const storage = memoryStorage();
+    const store = createStore({ storage });
+    store.init();
+    store.clearDemo();
+    store.createLead({ name: 'Kept Venue' });
+    const before = JSON.stringify(store.exportData());
+    const stored = storage.getItem('leadOTron_crmData');
+    const res = store.importData(structuredClone(shape));
+    assert.strictEqual(res.ok, false);
+    assert.match(res.error, /clients file/);
+    assert.strictEqual(JSON.stringify(store.exportData()), before);
+    assert.strictEqual(storage.getItem('leadOTron_crmData'), stored);
+    assert.ok(!JSON.stringify(store.exportData()).includes('Test Person'));
+  }
+});
+
+test('importData refuses a clients envelope while demo data is showing, demo stays', () => {
+  const storage = memoryStorage();
+  const store = createStore({ storage });
+  store.init();
+  assert.strictEqual(store.isDemo(), true);
+  const res = store.importData(structuredClone(CLIENTS_SHAPES[0]));
+  assert.strictEqual(res.ok, false);
+  assert.strictEqual(store.isDemo(), true);
+  assert.strictEqual(storage.getItem('leadOTron_crmData'), null);
+  assert.strictEqual(storage.getItem('leadOTron_hadRealData'), null);
+});
+
+test('mergeRemote refuses a clients envelope and changes nothing', () => {
+  for (const shape of CLIENTS_SHAPES) {
+    const storage = memoryStorage();
+    const store = createStore({ storage });
+    store.init();
+    store.clearDemo();
+    store.createLead({ name: 'Kept Venue' });
+    const before = JSON.stringify(store.exportData());
+    let emits = 0;
+    store.subscribe(() => { emits++; });
+    const res = store.mergeRemote(structuredClone(shape));
+    assert.strictEqual(res.ok, false);
+    assert.strictEqual(emits, 0);
+    assert.strictEqual(JSON.stringify(store.exportData()), before);
+    assert.strictEqual(store.getLeads().length, 1);
+  }
+});
+
+test('a normal venue envelope still imports and merges after the guard', () => {
+  const store = createStore({ storage: memoryStorage() });
+  store.init();
+  assert.strictEqual(store.importData({ schemaVersion: 2, leads: [{ id: 'v1', name: 'Venue One' }], activityLog: [] }).ok, true);
+  store.mergeRemote({ schemaVersion: 2, leads: [{ id: 'v2', name: 'Venue Two' }], activityLog: [] });
+  assert.deepStrictEqual(store.getLeads().map((l) => l.name).sort(), ['Venue One', 'Venue Two']);
+});

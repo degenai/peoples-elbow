@@ -21,17 +21,22 @@
 
 import { Drive } from './drive.js';
 
-const FILE_ID_KEY = 'leadOTron_driveFileId';
 const DEBOUNCE_MS = 2000;
 
-export function createSync({ store, auth, drive = Drive, onStatus } = {}) {
+// fileIdKey: the localStorage key that caches this tool's Drive file id. The
+// default is the venue tracker's key, so the Lead-o-Tron is unchanged; a sibling
+// tool passes its own key (and its own drive) so the two never share a file.
+export function createSync({ store, auth, drive = Drive, onStatus, fileIdKey = 'leadOTron_driveFileId' } = {}) {
   let status = 'local-only';
   let dirty = false;
   let timer = null;
   let syncing = false;
+  // The store refused the Drive file (it holds another tool's data). While this is
+  // set nothing is written: a file we could not read as ours is never overwritten.
+  let refused = false;
 
-  const cachedFileId = () => { try { return localStorage.getItem(FILE_ID_KEY); } catch { return null; } };
-  const setFileId = (id) => { try { id ? localStorage.setItem(FILE_ID_KEY, id) : localStorage.removeItem(FILE_ID_KEY); } catch { /* ignore */ } };
+  const cachedFileId = () => { try { return localStorage.getItem(fileIdKey); } catch { return null; } };
+  const setFileId = (id) => { try { id ? localStorage.setItem(fileIdKey, id) : localStorage.removeItem(fileIdKey); } catch { /* ignore */ } };
 
   function setStatus(s) { if (s !== status) { status = s; onStatus?.(s); } }
   function getStatus() { return status; }
@@ -90,7 +95,9 @@ export function createSync({ store, auth, drive = Drive, onStatus } = {}) {
       if (id) {
         const read = await drive.read(id, token);
         if (read.ok && read.data) {
-          store.mergeRemote(read.data);                   // rule 2: merge, don't overwrite
+          const merged = store.mergeRemote(read.data);    // rule 2: merge, don't overwrite
+          if (merged && merged.ok === false) { refused = true; setStatus('error'); return; }
+          refused = false;
         } else if (!read.ok && read.status !== 404) {
           setStatus('error'); return;
         }
@@ -117,6 +124,7 @@ export function createSync({ store, auth, drive = Drive, onStatus } = {}) {
     const token = auth.getToken();
     if (!token) { setStatus(auth.isAuthed() ? 'pending' : 'local-only'); return; }
     if (syncing) { dirty = true; return; }
+    if (refused) { setStatus('error'); return; }          // never push over a file the store refused
     const id = cachedFileId();
     if (!id) { await connect(); return; }                 // not linked yet → do the full handshake
     syncing = true;
@@ -135,7 +143,7 @@ export function createSync({ store, auth, drive = Drive, onStatus } = {}) {
   // / pagehide so leaving the page on a phone doesn't strand the last edits.
   function flushNow() { if (dirty && auth.isAuthed()) { if (timer) { clearTimeout(timer); timer = null; } flush(); } }
 
-  function reset() { setFileId(null); dirty = false; setStatus('local-only'); }
+  function reset() { setFileId(null); dirty = false; refused = false; setStatus('local-only'); }
 
   return { connect, flush, flushNow, reset, getStatus };
 }

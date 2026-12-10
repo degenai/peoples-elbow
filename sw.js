@@ -21,7 +21,7 @@
 // it ships (users are at most one load behind), and navigations are network-first
 // so crm.html is never stale online. Bump this VERSION to FORCE an immediate full
 // purge of the old cache on activate (e.g. for a breaking app-shell change).
-const VERSION = 'lot-v2.0.3';
+const VERSION = 'lot-v2.0.4';
 const CACHE_NAME = VERSION; // one cache per version keeps cleanup trivial.
 
 // The app shell: everything the CRM needs to boot offline. Every one of these
@@ -56,6 +56,18 @@ const PRECACHE_URLS = [
   'js/crm/utils.js',
   'js/crm/data-normalizer.js',
   'js/crm/email-lead-parser.js',
+  // The clients list (clients.html), a separate page that shares this worker.
+  // Files only: the worker caches code, never anyone's data. Keep in sync with
+  // the imports in js/clients/app.js (it also uses auth, drive, sync and utils
+  // from js/crm/, all listed above).
+  'clients.html',
+  'css/clients.css',
+  'js/clients/app.js',
+  'js/clients/store.js',
+  'js/clients/render.js',
+  'js/clients/csv.js',
+  'js/clients/dates.js',
+  'js/clients/demo-data.js',
 ];
 
 // --- INSTALL: precache the app shell, atomically -----------------------------
