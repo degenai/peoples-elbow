@@ -13,6 +13,7 @@
 
 import { OUTCOMES, telHref, mailtoHref, lastAttempt, attemptsNewestFirst, isFollowUpDue, isBooked } from './store.js';
 import { lastSeenText, agoText, localYmd, shortDate } from './dates.js';
+import { deviceWord } from '../crm/utils.js';
 
 const byId = (id) => document.getElementById(id);
 const clone = (id) => byId(id).content.firstElementChild.cloneNode(true);
@@ -222,7 +223,7 @@ export function renderPreview(rows, { total, fileName }) {
 
 // ── sync status pill: words first, the class only adds contrast ──
 const SYNC = {
-  'local-only': ['Saved on this phone', 'cl-status--local'],
+  'local-only': [`Saved on this ${deviceWord()}`, 'cl-status--local'],
   'pending': ['Saving to Drive', 'cl-status--pending'],
   'synced': ['Backed up to Drive', 'cl-status--synced'],
   'error': ['Backup paused, saved here', 'cl-status--error'],

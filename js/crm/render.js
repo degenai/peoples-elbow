@@ -14,7 +14,7 @@
 // lastVisit, updatedAt are computed by the store — we only display them).
 // ============================================
 
-import { getTimeSince } from './utils.js';
+import { getTimeSince, deviceWord } from './utils.js';
 
 // ── small DOM helpers ───────────────────────────────────────────
 // Grab a <template>'s first element child as a fresh clone, ready to fill.
@@ -581,7 +581,7 @@ export function mergeVenueTypes(leads) {
 // Reflect the sync engine's state in #drive-status: friendly text + a status
 // class. The four states map straight off sync.js's onStatus callback.
 const SYNC_TEXT = {
-  'local-only': 'Saved on this phone',
+  'local-only': `Saved on this ${deviceWord()}`,
   'pending': 'Saving…',
   'synced': 'Backed up to Drive',
   'error': 'Sync paused — saved here',
