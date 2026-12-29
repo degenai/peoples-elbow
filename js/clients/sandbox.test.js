@@ -222,9 +222,21 @@ test('rule 5: only the Google sign-in script and js/clients/app.js run on the pa
   assert.equal(robots.length, 1);
   assert.equal(attr(robots[0], 'content'), 'noindex');
   assert.doesNotMatch(read('sitemap.xml'), /clients/);
-  // The header link back to the venue page, a plain link with no data.
+  // The link back to the venue page, a plain link with no data.
   assert.ok(htmlNodes(html, (n) => n.tagName === 'a' && attr(n, 'href') === 'crm.html').length >= 1);
   assert.ok(htmlNodes(read('crm.html'), (n) => n.tagName === 'a' && attr(n, 'href') === 'clients.html').length === 1);
+});
+
+test('the Venues / Clients switch is the same control, in the same place, on both pages', () => {
+  const switchOf = (rel) => {
+    const [hero] = htmlNodes(read(rel), (n) => (attr(n, 'class') || '').split(' ').includes('crm-hero'));
+    const first = (n) => n.childNodes.find((c) => c.tagName);
+    const nav = first(first(hero));
+    assert.equal(attr(nav, 'class'), 'crm-modes', `${rel}: first thing in the hero`);
+    return nav.childNodes.filter((c) => c.tagName === 'a').map((a) => [attr(a, 'href'), attr(a, 'aria-current') || '']);
+  };
+  assert.deepEqual(switchOf('crm.html'), [['crm.html', 'page'], ['clients.html', '']]);
+  assert.deepEqual(switchOf('clients.html'), [['crm.html', ''], ['clients.html', 'page']]);
 });
 
 // ── Rule 6: no client data in a URL ───────────────────────────────

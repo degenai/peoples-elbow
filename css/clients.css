@@ -9,28 +9,24 @@
    ============================================================================ */
 
 :root {
-  --crm-text-muted: #474c47;   /* 9.0:1 on white, 8.2:1 on the #f4f4f4 page */
-  --crm-text-faint: #4f544f;   /* 8.2:1 on white, 7.4:1 on the page */
   --cl-ink-dark: #00301b;
 }
 
 /* ── the page's own small header (the shared one calls a version worker) ── */
-.cl-header {
-  gap: var(--space-sm);
-  padding: var(--space-xs) var(--space-md);
-}
+/* Same height as the shared header, so the mode switch sits at the same spot. */
+.cl-header { gap: var(--space-md); }
 
 .cl-logo-img {
   display: block;
-  width: 44px;
-  height: 44px;
+  width: 80px;
+  height: 80px;
 }
 
 .cl-header-title {
   flex: 1;
   min-width: 0;
   font-family: var(--font-heading);
-  font-size: 1.4rem;
+  font-size: 1.75rem;
   letter-spacing: 0.5px;
   color: var(--pe-green-ink);
   white-space: nowrap;
@@ -38,29 +34,12 @@
   text-overflow: ellipsis;
 }
 
-.cl-header-link, .cl-footer a {
+.cl-footer a {
   color: var(--pe-green-ink);
   font-weight: 700;
 }
 
-.cl-header-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  min-height: 44px;
-  padding: 0 var(--space-sm);
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  white-space: nowrap;
-}
-
-.cl-header-link:hover, .cl-footer a:hover { text-decoration: underline; }
-
-/* ── darker greens behind light text, so white and gold clear 7:1 ── */
-.cl-hero, .cl-body .crm-sheet-head { background: var(--pe-green-dark); }
-
-.cl-fab { background: var(--pe-green-dark); }
-.cl-fab:hover { background: var(--cl-ink-dark); }
+.cl-footer a:hover { text-decoration: underline; }
 
 /* main.css lightens .btn-primary on hover (white on it is 4.5:1); here it darkens. */
 .cl-body .crm-toast--success, .cl-body .btn-primary:hover { background-color: var(--pe-green-dark); }
@@ -81,13 +60,8 @@
   opacity: 1;
 }
 
-/* A shorter hero than the venue page's, so the list starts higher on a phone. */
-.cl-hero { padding: var(--space-md) 0; }
-.cl-hero h1 { font-size: 2rem; }
-.cl-hero .crm-tagline { margin-bottom: var(--space-sm); }
-
 .cl-hero-note {
-  margin-top: var(--space-sm);
+  margin: var(--space-sm) 0 0;
   font-size: 0.85rem;
   color: var(--pe-white);
 }
@@ -111,13 +85,9 @@
 
 /* ── filters ── */
 .cl-filter-box { margin-bottom: 0.75rem; }
-.cl-filter-box > summary {
-  display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0.4rem 0.9rem;
-  border: 2px solid var(--pe-green-dark); border-radius: 999px; background: #fff;
-  color: var(--pe-green-dark); font-weight: 700; cursor: pointer; list-style: none;
-}
+.cl-filter-box > summary { list-style: none; text-transform: none; }
 .cl-filter-box > summary::-webkit-details-marker { display: none; }
-.cl-filter-box[open] > summary { margin-bottom: 0.75rem; background: var(--pe-green-dark); color: #fff; }
+.cl-filter-box[open] > summary { margin-bottom: 0.75rem; }
 
 .cl-filters {
   display: flex;
@@ -179,9 +149,15 @@
   border: 1px solid var(--crm-border);
   border-radius: var(--crm-radius);
   box-shadow: var(--crm-shadow);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
-.cl-row:hover, .cl-row:focus-within { border-color: var(--pe-green-ink); }
+/* The same lift the venue cards have. */
+.cl-row:hover, .cl-row:focus-within {
+  border-color: var(--pe-green-ink);
+  box-shadow: var(--crm-shadow-lift);
+  transform: translateY(-2px);
+}
 
 .cl-row-open {
   flex: 1;
@@ -345,5 +321,8 @@
 @media (min-width: 600px) {
   .cl-mapping { grid-template-columns: 1fr 1fr; }
   .cl-filters { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
-  .cl-logo-img { width: 56px; height: 56px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cl-row { transition: none; }
 }

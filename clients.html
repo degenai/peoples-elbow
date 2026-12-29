@@ -58,13 +58,17 @@
 -->
     <header class="cl-header">
         <a href="index.html" class="logo-link cl-logo"><img src="images/logo.png" alt="The People's Elbow home" class="cl-logo-img" width="512" height="512"></a>
-        <span class="cl-header-title">Client Follow-Ups</span>
-        <a href="crm.html" class="cl-header-link"><i class="fas fa-store" aria-hidden="true"></i> Venues</a>
+        <span class="cl-header-title">Lead-o-Tron</span>
     </header>
 
     <main class="crm-page cl-page">
-        <section class="crm-hero cl-hero">
+        <section class="crm-hero">
             <div class="container">
+                <!-- Mode switch: the same markup, first in the hero, on crm.html and clients.html. -->
+                <nav class="crm-modes" aria-label="Lead-o-Tron mode">
+                    <a href="crm.html"><i class="fas fa-store" aria-hidden="true"></i> Venues</a>
+                    <a href="clients.html" aria-current="page"><i class="fas fa-user-clock" aria-hidden="true"></i> Clients</a>
+                </nav>
                 <h1>Client Follow-Ups</h1>
                 <p class="crm-tagline">Clients you have not seen in a while. Call, then log how it went.</p>
                 <div class="crm-drive-bar">
@@ -108,7 +112,7 @@
             <!-- Closed by default so the first client shows without scrolling on a phone;
                  the summary line says in words which filters are on. -->
             <details class="cl-filter-box">
-            <summary><i class="fas fa-filter" aria-hidden="true"></i> <span id="filter-summary">Filters: showing everyone</span></summary>
+            <summary class="btn btn-quiet btn-sm"><i class="fas fa-filter" aria-hidden="true"></i> <span id="filter-summary">Filters: showing everyone</span></summary>
             <div class="cl-filters">
                 <fieldset class="cl-filter-show">
                     <legend class="crm-visually-hidden">Show</legend>
@@ -135,9 +139,9 @@
                 <span id="client-count" class="crm-list-count">0 clients</span>
                 <div class="crm-list-actions">
                     <button id="csv-btn" class="btn btn-secondary btn-sm" type="button"><i class="fas fa-file-csv" aria-hidden="true"></i> Import spreadsheet</button>
-                    <button id="activity-btn" class="btn btn-secondary btn-sm" type="button" title="Activity log" aria-label="Activity log"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i></button>
-                    <button id="export-btn" class="btn btn-secondary btn-sm" type="button" title="Download a backup (JSON)" aria-label="Export JSON"><i class="fas fa-download" aria-hidden="true"></i></button>
-                    <button id="import-btn" class="btn btn-secondary btn-sm" type="button" title="Merge in a backup (JSON)" aria-label="Import JSON"><i class="fas fa-upload" aria-hidden="true"></i></button>
+                    <button id="activity-btn" class="btn btn-quiet btn-sm" type="button" title="Activity log" aria-label="Activity log"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i></button>
+                    <button id="export-btn" class="btn btn-quiet btn-sm" type="button" title="Download a backup (JSON)" aria-label="Export JSON"><i class="fas fa-download" aria-hidden="true"></i></button>
+                    <button id="import-btn" class="btn btn-quiet btn-sm" type="button" title="Merge in a backup (JSON)" aria-label="Import JSON"><i class="fas fa-upload" aria-hidden="true"></i></button>
                     <input id="import-file" type="file" accept="application/json,.json" hidden>
                     <input id="csv-file" type="file" accept=".csv,text/csv" hidden>
                 </div>
@@ -152,7 +156,7 @@
             </div>
         </section>
 
-        <button id="new-client-fab" class="crm-fab cl-fab" type="button" title="Add a client" aria-label="Add a client">
+        <button id="new-client-fab" class="crm-fab" type="button" title="Add a client" aria-label="Add a client">
             <i class="fas fa-plus" aria-hidden="true"></i>
             <span class="crm-fab-label">New client</span>
         </button>

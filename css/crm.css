@@ -34,8 +34,8 @@
   --crm-border: #e3e6e3;
   --crm-border-strong: #cfd4cf;
   --crm-text: #333;                /* main.css body text */
-  --crm-text-muted: #6b726b;
-  --crm-text-faint: #9aa09a;
+  --crm-text-muted: #474c47;       /* 8.2:1 on the page */
+  --crm-text-faint: #4f544f;       /* 7.4:1 on the page */
   --crm-gold-text: #ffd700;        /* gold that passes contrast on green */
 
   /* The site's house card shadow + the gold-border hover lift. */
@@ -68,8 +68,8 @@
 
   /* Score badge tiers — out of 15 (three 1-5 scores). */
   --crm-score-high: #006937;       /* >=12: green, the good leads */
-  --crm-score-med: #6b8e23;        /* 8-11: olive */
-  --crm-score-low: #8a8f8a;        /* <8: grey, deprioritize */
+  --crm-score-med: #4c6619;        /* 8-11: olive, white on it 6:1+ */
+  --crm-score-low: #5c615c;        /* <8: grey, white on it 6:1+ */
 }
 
 /* ----------------------------------------------------------------------------
@@ -99,9 +99,13 @@
    so the Bangers headline pops and stays legible.
    -------------------------------------------------------------------------- */
 .crm-hero {
-  background: linear-gradient(135deg, var(--pe-green) 0%, var(--pe-green-dark) 100%);
+  /* Comic halftone over the dark green; the dots are faint enough that white
+     and gold text keep their contrast. */
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.05) 1.5px, transparent 2px) 0 0 / 14px 14px,
+    linear-gradient(135deg, #00552d 0%, var(--pe-green-dark) 60%);
   color: var(--pe-white);
-  padding: var(--space-lg) 0;
+  padding: var(--space-md) 0;
   text-align: center;
   border-bottom: 4px solid var(--pe-gold);
 }
@@ -109,7 +113,7 @@
 .crm-hero h1 {
   font-family: var(--font-heading);
   color: var(--crm-gold-text);
-  font-size: 2.75rem;
+  font-size: 2.25rem;
   letter-spacing: 1px;
   margin-bottom: var(--space-xs);
   text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.4);
@@ -119,7 +123,55 @@
   color: rgba(255, 255, 255, 0.92);
   font-size: 1rem;
   font-style: italic;
-  margin-bottom: var(--space-md);
+  margin-bottom: var(--space-sm);
+}
+
+/* ----------------------------------------------------------------------------
+   MODE SWITCH: Venues | Clients. Two plain links, first in the hero on both
+   pages, so the control never moves when you flip between them. The current
+   mode is a filled gold pill with dark text (light vs dark, not hue alone).
+   -------------------------------------------------------------------------- */
+/* The shared header is injected by JS; hold its height so nothing jumps. */
+#header-placeholder { min-height: 96px; }
+
+.crm-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(100%, 300px);
+  margin: 0 auto var(--space-md);
+  padding: 4px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: var(--crm-radius-pill);
+}
+
+.crm-modes a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  min-height: 44px;
+  border-radius: var(--crm-radius-pill);
+  font-weight: 700;
+  color: var(--pe-white);
+  transition: background 0.18s ease;
+}
+
+.crm-modes a:hover { background: rgba(255, 255, 255, 0.15); }
+
+.crm-modes a[aria-current="page"] {
+  background: var(--pe-gold);
+  color: #00301b;
+  view-transition-name: crm-mode;
+}
+
+/* The site's green ring vanishes on the green hero. */
+.crm-hero :focus-visible { outline-color: var(--pe-white); }
+.crm-modes a:focus-visible { border-radius: var(--crm-radius-pill); }
+
+/* Where supported, the gold pill slides across as the page changes. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
 }
 
 /* The Drive bar holds the sync status + sign in/out. Wraps on small phones. */
@@ -178,7 +230,9 @@
    Gold-tinted so it reads as "heads up, this isn't your data yet."
    -------------------------------------------------------------------------- */
 .crm-demo-banner {
-  margin: var(--space-md);
+  width: 92%;                      /* same column as .crm-view */
+  max-width: 640px;
+  margin: var(--space-md) auto;
   padding: var(--space-md);
   background: #fff8e1;
   border: 1px solid var(--pe-gold);
@@ -343,6 +397,9 @@
   font-size: 0.8rem;
 }
 
+/* Hug the number instead of stretching across the label's column. */
+.crm-filter-grid output, .crm-route-controls output { align-self: flex-start; }
+
 /* The reset button spans the grid on its own row. */
 #clear-filters-btn { justify-self: start; }
 
@@ -372,17 +429,9 @@
   flex-wrap: wrap;
 }
 
-/* Icon-only action buttons in the list head: square, comfortable, the green
-   border-lift on hover like the rest of the site's cards. These are .btn
-   .btn-secondary (gold) from main.css; here we make the icon-only ones square
-   so they line up. The ones with text (Plan route) keep their natural width. */
-.crm-list-actions .btn {
-  min-height: 40px;
-}
-
+/* Icon-only buttons are 44px squares; ones with words keep their width. */
 .crm-list-actions .btn[aria-label] {
-  /* aria-label-only buttons are the icon squares */
-  width: 40px;
+  width: 44px;
   padding: 0;
 }
 
@@ -428,24 +477,13 @@
 
 .crm-lead-card:active { transform: translateY(0); }
 
-/* Recency dot — color set by tier class below. The "new" tier is a hollow
-   gold ring so it reads as an action, not a stale warning. */
+/* Recency dot: color set by the .crm-recency-dot--<tier> classes further down. */
 .crm-recency-dot {
   width: 14px;
   height: 14px;
   border-radius: 50%;
   flex-shrink: 0;
   background: var(--crm-recency-dead);
-}
-
-.crm-recency--week  { background: var(--crm-recency-week); }
-.crm-recency--2week { background: var(--crm-recency-2week); }
-.crm-recency--month { background: var(--crm-recency-month); }
-.crm-recency--stale { background: var(--crm-recency-stale); }
-.crm-recency--new {
-  background: transparent;
-  border: 2px solid var(--crm-recency-new);
-  box-shadow: 0 0 0 2px rgba(255, 204, 0, 0.25);
 }
 
 .crm-lead-main {
@@ -525,10 +563,6 @@
   flex-shrink: 0;
 }
 
-.crm-score--high { background: var(--crm-score-high); color: var(--pe-gold); }
-.crm-score--med  { background: var(--crm-score-med);  color: var(--pe-white); }
-.crm-score--low  { background: var(--crm-score-low);  color: var(--pe-white); }
-
 /* ----------------------------------------------------------------------------
    EMPTY STATE — shown when there are no leads (or none match the filters).
    -------------------------------------------------------------------------- */
@@ -559,7 +593,7 @@
   padding: 0 var(--space-lg) 0 var(--space-md);
   border-radius: var(--crm-radius-pill);
   border: none;
-  background: var(--pe-green);
+  background: var(--pe-green-dark);
   color: var(--crm-gold-text);
   font-family: var(--font-body);
   font-size: 1rem;
@@ -576,7 +610,7 @@
 .crm-fab-label { white-space: nowrap; }
 
 .crm-fab:hover {
-  background: var(--pe-green-light);
+  background: #00301b;
   transform: translateY(-2px) scale(1.05);
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
 }
@@ -832,7 +866,7 @@
   justify-content: space-between;
   gap: var(--space-md);
   padding: var(--space-md);
-  background: var(--pe-green);
+  background: var(--pe-green-dark);
   border-bottom: 3px solid var(--pe-gold);
   /* Defensive resets in case the element-selector header{} rules ever apply. */
   position: static;
@@ -1284,10 +1318,31 @@
    don't exist in main.css so there's no collision; we're filling a gap, not
    redefining a token. Inherits .btn's base layout from main.css.
    -------------------------------------------------------------------------- */
+/* <button> does not inherit the page font. */
+.crm-page .btn, .crm-sheet .btn { font-family: var(--font-body); }
+
 .btn-sm {
-  padding: var(--space-xs) var(--space-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 44px;
+  padding: var(--space-xs) 0.75rem;
   font-size: 0.8rem;
   letter-spacing: 0;
+  border-radius: var(--crm-radius-sm);
+}
+
+/* The tools you reach for less: outlined, so gold is left for the main action. */
+.btn-quiet {
+  background: var(--crm-card-bg);
+  color: var(--pe-green-dark);
+  border: 1px solid var(--pe-green-dark);
+}
+
+.btn-quiet:hover, .btn-quiet[aria-expanded="true"], [open] > .btn-quiet {
+  background: var(--pe-green-dark);
+  color: var(--pe-white);
 }
 
 .btn-danger {
@@ -1313,7 +1368,7 @@
    → cold black, with a hollow gold ring for never-visited ("go do this"). */
 .crm-recency-dot--new {
   background: transparent;
-  border: 2px solid var(--crm-recency-new);
+  border: 3px solid var(--crm-recency-new);
 }
 .crm-recency-dot--green  { background: var(--crm-recency-week); }
 .crm-recency-dot--yellow { background: var(--crm-recency-2week); }
@@ -1400,7 +1455,7 @@
   border-radius: var(--crm-radius-sm);
 }
 .crm-detail-contact-name { font-weight: 700; }
-.crm-detail-contact-primary { color: var(--crm-gold-text); font-weight: 700; font-size: 0.85rem; }
+.crm-detail-contact-primary { color: var(--pe-gold-ink); font-weight: 700; font-size: 0.85rem; }
 .crm-detail-contact-role { color: var(--crm-text-muted); font-size: 0.9rem; }
 .crm-detail-contact-line {
   display: flex;
@@ -1498,9 +1553,9 @@ body.crm-modal-open { overflow: hidden; }
    bottom sheets. Phone styles above are the source of truth; this only widens.
    ============================================================================ */
 @media (min-width: 992px) {
-  .crm-view { max-width: 880px; }
+  .crm-view, .crm-demo-banner { max-width: 880px; }
 
-  .crm-hero h1 { font-size: 3.5rem; }
+  .crm-hero h1 { font-size: 3rem; }
 
   /* Toolbar goes horizontal: search grows, controls sit beside it. */
   .crm-toolbar {
@@ -1557,7 +1612,9 @@ body.crm-modal-open { overflow: hidden; }
    Type/Status pair stack rather than cramming two selects side by side. */
 @media (max-width: 480px) {
   .crm-field-row { grid-template-columns: 1fr; }
-  .crm-hero h1 { font-size: 2.25rem; }
+  /* Short hero, so the list starts as high as it can. */
+  .crm-hero .container { width: 94%; padding: 0; }
+  .crm-tagline { display: none; }
   .crm-route-buttons { flex-direction: column; }
   .crm-route-buttons .btn { width: 100%; }
 }
@@ -1570,6 +1627,7 @@ body.crm-modal-open { overflow: hidden; }
   .crm-sheet-panel,
   .crm-lead-card,
   .crm-fab,
+  .crm-modes a,
   .crm-sheet-close,
   .crm-status--pending::before,
   .crm-segments label span,
