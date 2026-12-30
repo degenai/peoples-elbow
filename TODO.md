@@ -69,7 +69,7 @@
 - [ ] Comprehensive setup guide for "Steal This Site"
 
 ### Technical Debt
-- [ ] Add proper test suite for worker functions
+- [x] Add proper test suite for worker functions
 - [ ] Implement rate limiting on form submissions
 - [ ] Backup/rebuild script for the changelog D1 (reconstructable from git log)
 - [ ] Add monitoring for Worker errors

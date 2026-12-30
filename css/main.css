@@ -508,6 +508,26 @@ nav ul li a:hover::after {
     color: var(--pe-green);
 }
 
+/* On-hold strip: sends visitors to Elbow Room until events resume in 2027 */
+.pe-hold {
+    background: var(--pe-white);
+    border-bottom: 4px solid var(--pe-gold);
+    padding: 0.75rem var(--space-md);
+    text-align: center;
+}
+
+.pe-hold p {
+    max-width: 820px;
+    margin: 0 auto;
+    color: var(--pe-black);
+    line-height: 1.5;
+}
+
+.pe-hold a {
+    color: var(--pe-green-ink);
+    font-weight: 700;
+}
+
 /* Mission Section */
 .mission {
     padding: var(--space-xl) 0;

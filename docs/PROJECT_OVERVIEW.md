@@ -18,7 +18,7 @@ The People's Elbow is a mutual aid massage therapy service operating under the p
 ## Technical Architecture
 
 **Infrastructure Cost**: ~$10/year (domain) on GitHub Pages + Cloudflare free tiers
-- **Static Hosting**: GitHub Pages with Cloudflare proxy
+- **Static Hosting**: GitHub Pages, with Cloudflare for DNS only
 - **Database**: Cloudflare D1 for the public changelog / version tracking only — form submissions are emailed via a Worker, never stored
 - **Forms**: Cloudflare Workers for processing
 - **Version System**: Git-based automated build numbering

@@ -209,6 +209,23 @@ test('paid sessions are Elbow Room\'s in every current booking line, never The P
     for (const text of meta) assert.match(text, /booked through Elbow Room Massage/);
 });
 
+test('while The People\'s Elbow is on hold, its pages send visitors to Elbow Room (Alex 2026-12-29)', () => {
+    for (const name of ['index.html', 'calendar.html', 'past-events.html']) {
+        const strip = read(name).split('class="pe-hold"')[1].split('</aside>')[0];
+        assert.match(visible(strip), /on hold\..*Elbow Room Massage.*return in 2027/, name);
+        assert.match(strip, /href="https:\/\/elbowroommassage\.com\/book"/, name);
+    }
+    const home = read('index.html');
+    for (const part of ['class="hero-buttons"', 'id="book-cta"']) {
+        const block = home.split(part)[1].split('</div>')[0];
+        assert.match(block, /href="https:\/\/elbowroommassage\.com\/book"/, part);
+    }
+    const tip = read('tip.html');
+    assert.match(tip, /href="https:\/\/elbowroommassage\.com\/intake"/, 'a paid first visit uses the Elbow Room intake');
+    assert.doesNotMatch(tip, /href="intake\//);
+    assert.doesNotMatch(read('ccc-rate-sheet/index.html'), /\$(30|55|70|100|145|190)\b/, 'the Center rate sheet keeps to Elbow Room\'s one price list');
+});
+
 test('gift certificate holders are sent to Hustle House on the booking page (Alex 2026-11-17)', () => {
     const line = element(read('book.html'), 'id="gift-holders"');
     assert.match(line, /Elbow Room gift certificate/);
